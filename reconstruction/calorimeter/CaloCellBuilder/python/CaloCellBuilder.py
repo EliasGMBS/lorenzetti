@@ -95,6 +95,8 @@ class CaloCellBuilder( Logger ):
                               NoiseMean       = 0.0,
                               NoiseStd        = samp.Noise,
                               StartSamplingBC = samp.StartSamplingBC, 
+                              Seed            = CaloFlags.Seed,
+                              InputEventKey   = self.InputEventKey,
                               )
      
       if CaloFlags.DoCOF and samp.Detector == Detector.TILE: 

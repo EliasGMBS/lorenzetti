@@ -1,6 +1,8 @@
 
 #include "CaloCell/CaloDetDescriptor.h"
 #include "PulseGenerator.h"
+#include "CellRandom.h"
+#include "EventInfo/EventInfoContainer.h"
 #include "Randomize.hh"
 #include "TRandom.h"
 
@@ -21,6 +23,8 @@ using namespace Gaugi;
  * - Pedestal: Baseline voltage.
  * - NoiseMean/Std: Electronic noise parameters.
  * - SamplingRate: Readout sampling rate (usually 25ns).
+ * - Seed: If zero (default) the noise is different in each job. If not, the noise
+ *   of each cell depends only on the seed, run, event and hash.
  */
 PulseGenerator::PulseGenerator( std::string name ) : 
   IMsgService(name),
@@ -39,6 +43,8 @@ PulseGenerator::PulseGenerator( std::string name ) :
   declareProperty( "NoiseStd"         , m_noiseStd=0            );
   declareProperty( "NSamples"         , m_nsamples=7            );
   declareProperty( "StartSamplingBC"  , m_startSamplingBC=0     );
+  declareProperty( "Seed"             , m_seed=0                );
+  declareProperty( "InputEventKey"    , m_inputEventKey="Events" );
 }
 
 //!=====================================================================
@@ -96,7 +102,19 @@ StatusCode PulseGenerator::execute( SG::EventContext &ctx, Gaugi::EDM *edm ) con
   }
 
   // Add gaussian noise
-  AddGaussianNoise(pulse_sum, m_noiseMean, m_noiseStd);
+  if ( m_seed ){
+    SG::ReadHandle<xAOD::EventInfoContainer> event(m_inputEventKey, ctx);
+    if( !event.isValid() ){
+      MSG_FATAL( "It's not possible to read the xAOD::EventInfoContainer from this Context" );
+    }
+    const auto evt = (**event.ptr()).front();
+    CellRandom rng( m_seed, evt->runNumber(), evt->eventNumber(), cell->hash(), 0 );
+    std::normal_distribution<float> gaus( m_noiseMean, m_noiseStd );
+    for ( auto &value : pulse_sum )
+      value += gaus(rng);
+  }else{
+    AddGaussianNoise(pulse_sum, m_noiseMean, m_noiseStd);
+  }
 
   // Add the integrated pulse centered in the bunch crossing zero
   cell->setPulse( pulse_sum );

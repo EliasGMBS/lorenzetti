@@ -70,6 +70,10 @@ class PulseGenerator : public Gaugi::AlgTool
     std::string m_shaperFile;
     /*! Output level message */
     int m_outputLevel;
+    /*! If not zero, the noise of each cell depends only on seed, run, event and hash */
+    int m_seed;
+    /*! Event key, used only when the seed is not zero */
+    std::string m_inputEventKey;
     /*! Random generator */
     mutable TRandom3 m_rng;
 };

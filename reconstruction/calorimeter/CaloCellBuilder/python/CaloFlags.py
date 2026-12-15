@@ -15,6 +15,9 @@ class CaloFlags(EnumStringification):
     DoCOF               = False
     
     DoDefects           = False
+    # noise seed. Use zero to have a different noise in each job. With any other value,
+    # two digitizations of the same HIT file differ only where the configuration differs.
+    Seed                = 0
     
     
 class CrossTalkFlags(EnumStringification):

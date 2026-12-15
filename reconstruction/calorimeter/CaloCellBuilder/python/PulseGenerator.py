@@ -21,6 +21,8 @@ class PulseGenerator( Cpp ):
                 NoiseStd        : float=0,
                 SamplingRate    : float=0,
                 StartSamplingBC : float=0,
+                Seed            : int=0,
+                InputEventKey   : str="Events",
               ):
                 
     Cpp.__init__(self, ROOT.PulseGenerator(name) )
@@ -34,6 +36,8 @@ class PulseGenerator( Cpp ):
     self.setProperty( "NoiseStd"        , NoiseStd          )
     self.setProperty( "SamplingRate"    , SamplingRate      )
     self.setProperty( "StartSamplingBC" , StartSamplingBC   )
+    self.setProperty( "Seed"            , Seed              )
+    self.setProperty( "InputEventKey"   , InputEventKey     )
 
 
      
