@@ -60,6 +60,8 @@ StatusCode RootStreamHITMaker::initialize()
 {
   CHECK_INIT();
   setMsgLevel(m_outputLevel);
+  m_keepCells.clear();
+  m_keepCells.insert( m_cellHashes.begin(), m_cellHashes.end() );
   MSG_INFO("Input Event Key: " << m_inputEventKey);
   MSG_INFO("Input Truth Key: " << m_inputTruthKey);
   MSG_INFO("Input Hits Key: " << m_inputHitsKey);
@@ -246,28 +248,20 @@ StatusCode RootStreamHITMaker::serialize( EventContext &ctx ) const
     for (const auto hit : **container.ptr() ){
          
       if(m_onlyRoI){
-        bool match=false;
-        for (const auto& par : **particles.ptr())
-        {
-          float deltaEta = std::abs( par->eta() - hit->eta() );
-          float deltaPhi = std::abs( CaloPhiRange::diff(par->phi(), hit->phi()) );
-          if ( deltaEta < m_etaWindow/2 && deltaPhi < m_phiWindow/2 )
+        // The cells listed by the user are always saved, even without truth particles
+        bool match = keepCells && m_keepCells.count( hit->hash() );
+        if (!match){
+          for (const auto& par : **particles.ptr())
           {
-            match=true;
-            // break;
-          }
-          else if (keepCells) 
-          {
-            // Check if hit->hash() is in any of the vectors inside m_cellHash
-            if (std::find(m_cellHashes.begin(), m_cellHashes.end(), hit->hash()) != m_cellHashes.end()) {
-              match = true; // if hash is on list of defect cell, then we keep the hit
-              MSG_INFO("Hit with hash " << hit->hash() << " is marked by the user and will be kept.");
-              // break;
+            float deltaEta = std::abs( par->eta() - hit->eta() );
+            float deltaPhi = std::abs( CaloPhiRange::diff(par->phi(), hit->phi()) );
+            if ( deltaEta < m_etaWindow/2 && deltaPhi < m_phiWindow/2 )
+            {
+              match=true;
+              break;
             }
-          }
-          if (match) break;   // break if we found a match after checking the 2 conditions
-          
-        } // end loop over particles
+          } // end loop over particles
+        }
 
         if(!match) continue; // skip this hit
 

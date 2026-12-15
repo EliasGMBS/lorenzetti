@@ -8,6 +8,7 @@
 #include "GaugiKernel/StatusCode.h"
 #include "GaugiKernel/DataHandle.h"
 #include "GaugiKernel/Algorithm.h"
+#include <unordered_set>
 #include "GaugiKernel/DataHandle.h"
 
 
@@ -71,6 +72,8 @@ class RootStreamHITMaker : public Gaugi::Algorithm
 
     // new for including cell defects
     std::vector<int> m_cellHashes;
+    /* Same as m_cellHashes, for fast search */
+    std::unordered_set<unsigned long int> m_keepCells;
 
     int m_outputLevel;
 };
