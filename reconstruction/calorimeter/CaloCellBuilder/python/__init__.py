@@ -9,6 +9,10 @@ from . import PulseGenerator
 __all__.extend(PulseGenerator.__all__)
 from .PulseGenerator import *
 
+from . import CellGroups
+__all__.extend(CellGroups.__all__)
+from .CellGroups import *
+
 from . import AnomalyGenerator 
 __all__.extend(AnomalyGenerator.__all__)
 from .AnomalyGenerator import *

@@ -131,6 +131,7 @@ class CaloCellBuilder( Logger ):
                                      InputEventKey = self.InputEventKey,
                                      NoiseMean = pulse.NoiseMean,
                                      NoiseStd = pulse.NoiseStd,
+                                     Seed = CaloFlags.Seed,
                                      BadRunListFile = AnomalyFlags.BadRunListFile)
           alg.Tools.append(anomaly) # for each cel
       
