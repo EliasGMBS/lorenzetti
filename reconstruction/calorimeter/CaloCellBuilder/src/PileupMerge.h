@@ -71,6 +71,7 @@ class PileupMerge : public Gaugi::Algorithm
     float m_pileupSigma;
     float m_seed;
     int   m_maxRetry;
+    bool  m_mixBunchCrossings;
     float m_trunc_mu;
     /*! The start bunch crossing id for energy estimation */
     int m_bcid_start;

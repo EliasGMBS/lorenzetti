@@ -42,6 +42,7 @@ PileupMerge::PileupMerge( std::string name ) :
   declareProperty( "PileupSigma"         , m_pileupSigma=0                       );
   declareProperty( "TruncMu"             , m_trunc_mu = 1000                     );
   declareProperty( "MergeMaxRetry"       , m_maxRetry=10                         );
+  declareProperty( "MixBunchCrossings"   , m_mixBunchCrossings=false             );
   declareProperty( "Seed"                , m_seed=0                              );
   declareProperty( "BunchIdStart"        , m_bcid_start=-21                      );
   declareProperty( "BunchIdEnd"          , m_bcid_end=4                          );
@@ -267,6 +268,15 @@ float PileupMerge::merge( EventContext &ctx, std::vector<xAOD::CaloHit*> &vec_hi
     hit_map.insert( std::make_pair(hit_t.hash, idx) );
   }
 
+  // Position of each signal hit in the pileup containers (-1 if it is not there).
+  // NOTE: as before, it assumes that all pileup files have the hits in the same order.
+  std::vector<int> pileup_index;
+  pileup_index.reserve( vec_hits.size() );
+  for (auto hit_main : vec_hits)
+  {
+    auto it = hit_map.find( hit_main->hash() );
+    pileup_index.push_back( it == hit_map.end() ? -1 : it->second );
+  }
 
   std::vector<xAOD::CaloHit_t>   *collection_hits=nullptr;
   std::vector<xAOD::EventInfo_t> *collection_events=nullptr;
@@ -317,18 +327,19 @@ float PileupMerge::merge( EventContext &ctx, std::vector<xAOD::CaloHit*> &vec_hi
       eventNumber++;
       kPileup -= collection_events->at(0).avgmu;
 
-      for (auto hit_main : vec_hits)
+      // Bunch crossing of the pileup event that is added to this one. All bunch crossings
+      // of a minimum bias event are independent interactions, so with MixBunchCrossings
+      // any of them can be used, which reduces the reuse of the same interaction.
+      const int source = m_mixBunchCrossings ? m_bcid_start + (int)m_rng.Integer( m_bcid_end - m_bcid_start + 1 ) : bcid;
+
+      for (std::size_t ihit = 0; ihit < vec_hits.size(); ++ihit)
       {
-        if(hit_map.count(hit_main->hash()))
-        {
-          int idx = hit_map[hit_main->hash()];
-          auto hit_t = (*collection_hits).at(idx);
-          xAOD::CaloHit *hit = nullptr;
-          xAOD::CaloHitConverter cnv;
-          cnv.convert(hit_t, hit);
-          hit_main->edep( bcid, hit->edep(bcid) ); 
-          delete hit;
-        }
+        if ( pileup_index[ihit] < 0 ) continue;
+        const auto &hit_t = (*collection_hits).at( pileup_index[ihit] );
+        const int pos = source - hit_t.bcid_start;
+        // same as converting the hit and reading edep(bcid), without the allocation
+        if ( pos >= 0 && pos < (int)hit_t.edep.size() && source <= hit_t.bcid_end )
+          vec_hits[ihit]->edep( bcid, hit_t.edep[pos] );
       }
       MSG_DEBUG( "Merging a total of " << nPileup << " pileup into bunch-crossing " << bcid << ". Current pileup is " <<(nPileup - kPileup));  
     }// while

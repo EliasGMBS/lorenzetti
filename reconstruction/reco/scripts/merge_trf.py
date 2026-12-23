@@ -44,6 +44,13 @@ def parse_args():
                         dest='pileup_sigma', required=True,
                         type=int,
                         help="The pileup sigma.")
+    parser.add_argument('--save-all-hits', action='store_true',
+                        dest='save_all_hits', required=False,
+                        help="Save all hits, not only the ones around the truth particles (as in simu_trf.py).")
+    parser.add_argument('--mix-bunch-crossings', action='store_true',
+                        dest='mix_bunch_crossings', required=False,
+                        help="Take each pileup interaction from a random bunch crossing of the minimum bias "
+                             "events. Use it with small minimum bias samples, to reduce the reuse of the same interaction.")
 
     return merge_args(parser)
 
@@ -56,7 +63,9 @@ def main(events: List[int],
          high_pileup_files: List[str],
          pileup_avg : int,
          pileup_sigma : int,
-         command: str):
+         command: str,
+         save_all_hits : bool=False,
+         mix_bunch_crossings : bool=False):
 
     if isinstance(input_file, Path):
         input_file = str(input_file)
@@ -84,6 +93,7 @@ def main(events: List[int],
                           HighPileupInputFiles= high_pileup_files,
                           PileupAvg           = pileup_avg,
                           PileupSigma         = pileup_sigma,
+                          MixBunchCrossings   = mix_bunch_crossings,
                           InputHitsKey        = recordable("Hits"),
                           InputEventKey       = recordable("Events"),
                           OutputHitsKey       = "Hits_Merged",
@@ -101,6 +111,7 @@ def main(events: List[int],
                                # output to file
                                OutputHitsKey   = recordable("Hits"),
                                OutputEventKey  = recordable("Events"),
+                               OnlyRoI         = not save_all_hits,
                                OutputLevel     = outputLevel)
     acc += HIT
     acc.run(events)
@@ -133,7 +144,9 @@ def run(args):
          high_pileup_files= args.high_pileup_files,
          pileup_avg       = args.pileup_avg,
          pileup_sigma     = args.pileup_sigma,
-         command          = args.command
+         command          = args.command,
+         save_all_hits    = args.save_all_hits,
+         mix_bunch_crossings = args.mix_bunch_crossings
          )
     
    
