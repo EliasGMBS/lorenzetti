@@ -189,6 +189,7 @@ StatusCode PileupMerge::post_execute( EventContext &ctx ) const
       auto evt = new xAOD::EventInfo();
       evt->setAvgmu(nPileupMean);
       evt->setEventNumber( const_evt->eventNumber() );
+      evt->setRunNumber( const_evt->runNumber() );
       evt->setTotalEnergy( const_evt->totalEnergy()) ;
       output_events->push_back(evt);
     }
