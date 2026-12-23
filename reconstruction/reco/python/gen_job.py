@@ -23,7 +23,7 @@ def merge_args( parser ):
                     dest='event_numbers', required=False,
                     type=str, default=None,
                     help="The event number list separated "
-                    "by ','. e.g. --event-numbers '0,1,2,3'")
+                    "by ',', or ranges start:stop (stop excluded). e.g. --event-numbers '0,1,2,3' or '1000:2000'")
     parser.add_argument('-o', '--output-file', action='store',
                         dest='output_file', required=True,
                         help="The output file.") 
@@ -123,8 +123,20 @@ class Parallel:
             return random.randint(1, 900000000 )
 
         if self.event_numbers:
-            event_numbers = [int(event_number) for event_number in self.event_numbers.split(",")] if type(self.event_numbers) is str else self.event_numbers
-            self.number_of_events = len(event_numbers_list)
+            if type(self.event_numbers) is str:
+                # "0,1,2" or ranges "1000:2000" (start included, stop excluded), or both
+                event_numbers = []
+                for item in self.event_numbers.split(","):
+                    if ":" in item:
+                        start, stop = item.split(":")
+                        event_numbers.extend( range(int(start), int(stop)) )
+                    else:
+                        event_numbers.append( int(item) )
+            else:
+                event_numbers = list(self.event_numbers)
+            if len(set(event_numbers)) != len(event_numbers):
+                raise ValueError("There are repeated event numbers.")
+            self.number_of_events = len(event_numbers)
             event_numbers = chunks( event_numbers, self.get_events_per_job())
         else:
             event_numbers = chunks( list(range(self.number_of_events)) ,self.get_events_per_job() )
