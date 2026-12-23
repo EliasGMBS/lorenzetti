@@ -43,6 +43,7 @@ PileupMerge::PileupMerge( std::string name ) :
   declareProperty( "TruncMu"             , m_trunc_mu = 1000                     );
   declareProperty( "MergeMaxRetry"       , m_maxRetry=10                         );
   declareProperty( "MixBunchCrossings"   , m_mixBunchCrossings=false             );
+  declareProperty( "CacheSize"           , m_cacheSize=0                         );
   declareProperty( "Seed"                , m_seed=0                              );
   declareProperty( "BunchIdStart"        , m_bcid_start=-21                      );
   declareProperty( "BunchIdEnd"          , m_bcid_end=4                          );
@@ -314,18 +315,40 @@ float PileupMerge::merge( EventContext &ctx, std::vector<xAOD::CaloHit*> &vec_hi
       MSG_DEBUG("Reading event " << eventNumber);
    
 
-      if (tree->GetEntry( eventNumber ) <= 0){
-        MSG_FATAL("Not possible to read this event. repeat...");
-      }
-
-      if (collection_events->empty()){
-        MSG_FATAL("Collection hits is empty!");
-      }
-      if (collection_hits->empty()){
-        MSG_FATAL("Collection hits is empty!");
+      // Energies of the pileup event, read from the file or from the cache
+      const PileupEvent *pileup_event = nullptr;
+      PileupEvent local;
+      const auto key = std::make_pair( (const void*)tree, (long long)eventNumber );
+      auto cached = m_cache.find( key );
+      if ( cached != m_cache.end() ){
+        pileup_event = &cached->second;
+      }else{
+        if (tree->GetEntry( eventNumber ) <= 0){
+          MSG_FATAL("Not possible to read this event. repeat...");
+        }
+        if (collection_events->empty()){
+          MSG_FATAL("Collection hits is empty!");
+        }
+        if (collection_hits->empty()){
+          MSG_FATAL("Collection hits is empty!");
+        }
+        local.avgmu = collection_events->at(0).avgmu;
+        local.bcid_start.reserve( collection_hits->size() );
+        local.offset.reserve( collection_hits->size()+1 );
+        for ( const auto &hit_t : *collection_hits ){
+          local.bcid_start.push_back( hit_t.bcid_start );
+          local.offset.push_back( local.edep.size() );
+          local.edep.insert( local.edep.end(), hit_t.edep.begin(), hit_t.edep.end() );
+        }
+        local.offset.push_back( local.edep.size() );
+        if ( (int)m_cache.size() < m_cacheSize ){
+          pileup_event = &m_cache.emplace( key, std::move(local) ).first->second;
+        }else{
+          pileup_event = &local;
+        }
       }
       eventNumber++;
-      kPileup -= collection_events->at(0).avgmu;
+      kPileup -= pileup_event->avgmu;
 
       // Bunch crossing of the pileup event that is added to this one. All bunch crossings
       // of a minimum bias event are independent interactions, so with MixBunchCrossings
@@ -334,12 +357,12 @@ float PileupMerge::merge( EventContext &ctx, std::vector<xAOD::CaloHit*> &vec_hi
 
       for (std::size_t ihit = 0; ihit < vec_hits.size(); ++ihit)
       {
-        if ( pileup_index[ihit] < 0 ) continue;
-        const auto &hit_t = (*collection_hits).at( pileup_index[ihit] );
-        const int pos = source - hit_t.bcid_start;
-        // same as converting the hit and reading edep(bcid), without the allocation
-        if ( pos >= 0 && pos < (int)hit_t.edep.size() && source <= hit_t.bcid_end )
-          vec_hits[ihit]->edep( bcid, hit_t.edep[pos] );
+        const int idx = pileup_index[ihit];
+        if ( idx < 0 ) continue;
+        const int pos  = source - pileup_event->bcid_start[idx];
+        const int size = pileup_event->offset[idx+1] - pileup_event->offset[idx];
+        if ( pos >= 0 && pos < size )
+          vec_hits[ihit]->edep( bcid, pileup_event->edep[ pileup_event->offset[idx] + pos ] );
       }
       MSG_DEBUG( "Merging a total of " << nPileup << " pileup into bunch-crossing " << bcid << ". Current pileup is " <<(nPileup - kPileup));  
     }// while

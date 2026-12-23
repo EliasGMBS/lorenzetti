@@ -51,6 +51,10 @@ def parse_args():
                         dest='mix_bunch_crossings', required=False,
                         help="Take each pileup interaction from a random bunch crossing of the minimum bias "
                              "events. Use it with small minimum bias samples, to reduce the reuse of the same interaction.")
+    parser.add_argument('--cache-pileup', action='store', type=int, default=0,
+                        dest='cache_pileup', required=False,
+                        help="Number of minimum bias events kept in memory (about 16 MB each with all the hits). "
+                             "Makes the merge much faster when the minimum bias sample fits in memory.")
 
     return merge_args(parser)
 
@@ -65,7 +69,8 @@ def main(events: List[int],
          pileup_sigma : int,
          command: str,
          save_all_hits : bool=False,
-         mix_bunch_crossings : bool=False):
+         mix_bunch_crossings : bool=False,
+         cache_pileup : int=0):
 
     if isinstance(input_file, Path):
         input_file = str(input_file)
@@ -94,6 +99,7 @@ def main(events: List[int],
                           PileupAvg           = pileup_avg,
                           PileupSigma         = pileup_sigma,
                           MixBunchCrossings   = mix_bunch_crossings,
+                          CacheSize           = cache_pileup,
                           InputHitsKey        = recordable("Hits"),
                           InputEventKey       = recordable("Events"),
                           OutputHitsKey       = "Hits_Merged",
@@ -146,7 +152,8 @@ def run(args):
          pileup_sigma     = args.pileup_sigma,
          command          = args.command,
          save_all_hits    = args.save_all_hits,
-         mix_bunch_crossings = args.mix_bunch_crossings
+         mix_bunch_crossings = args.mix_bunch_crossings,
+         cache_pileup     = args.cache_pileup
          )
     
    

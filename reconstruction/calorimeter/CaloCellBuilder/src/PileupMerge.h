@@ -9,6 +9,8 @@
 #include "CaloHit/CaloHitConverter.h"
 //#include "EventInfo/EventInfoConverter.h"
 #include "TRandom3.h"
+#include <map>
+#include <utility>
 
 
 /**
@@ -72,6 +74,17 @@ class PileupMerge : public Gaugi::Algorithm
     float m_seed;
     int   m_maxRetry;
     bool  m_mixBunchCrossings;
+    /*! Number of pileup events kept in memory (zero: always read from the file) */
+    int   m_cacheSize;
+
+    /*! Energy of all hits of one pileup event (only what the merge needs) */
+    struct PileupEvent{
+      float avgmu=0;
+      std::vector<int> bcid_start;
+      std::vector<std::size_t> offset; // position of each hit in edep (one more entry at the end)
+      std::vector<float> edep;
+    };
+    mutable std::map< std::pair<const void*, long long>, PileupEvent > m_cache; //! not persistent
     float m_trunc_mu;
     /*! The start bunch crossing id for energy estimation */
     int m_bcid_start;
