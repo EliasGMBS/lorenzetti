@@ -261,7 +261,8 @@ float PileupMerge::merge( EventContext &ctx, std::vector<xAOD::CaloHit*> &vec_hi
   }
 
   float nHighPileup = collection_events_high_pileup->at(0).avgmu;
-  int nWin = m_bcid_end - m_bcid_start;
+  // number of bunch crossings in the window (both ends included)
+  const int nWin = m_bcid_end - m_bcid_start + 1;
   std::map<unsigned long int, int > hit_map;
 
   for (unsigned int idx=0; idx<(*collection_hits_high_pileup).size(); idx++ )
@@ -310,7 +311,7 @@ float PileupMerge::merge( EventContext &ctx, std::vector<xAOD::CaloHit*> &vec_hi
       }
 
       if (eventNumber<0){
-        eventNumber = m_rng.Integer(tree->GetEntries()-1);
+        eventNumber = m_rng.Integer(tree->GetEntries());
       }
       
       MSG_DEBUG("Reading event " << eventNumber);
@@ -371,7 +372,7 @@ float PileupMerge::merge( EventContext &ctx, std::vector<xAOD::CaloHit*> &vec_hi
 
   delete collection_hits;
   delete collection_events;
-  return nPileUpMean/nWin;
+  return (float)nPileUpMean/nWin;
 }
 
 //!=====================================================================
