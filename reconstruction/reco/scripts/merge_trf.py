@@ -56,6 +56,13 @@ def parse_args():
                         help="Number of minimum bias events kept in memory (about 16 MB each with all the hits). "
                              "Makes the merge much faster when the minimum bias sample fits in memory.")
 
+    parser.add_argument('--seed', action='store', type=int, default=0,
+                        dest='seed', required=False,
+                        help="Seed of the pileup draws. With a value different from 0 the pileup of each "
+                             "event depends only on (seed, run number, event number) and on the minimum bias "
+                             "files, so any event can be merged again alone with the same result. "
+                             "0 (default) keeps the old behaviour, with a random seed.")
+
     return merge_args(parser)
 
 
@@ -70,7 +77,8 @@ def main(events: List[int],
          command: str,
          save_all_hits : bool=False,
          mix_bunch_crossings : bool=False,
-         cache_pileup : int=0):
+         cache_pileup : int=0,
+         seed : int=0):
 
     if isinstance(input_file, Path):
         input_file = str(input_file)
@@ -100,6 +108,7 @@ def main(events: List[int],
                           PileupSigma         = pileup_sigma,
                           MixBunchCrossings   = mix_bunch_crossings,
                           CacheSize           = cache_pileup,
+                          Seed                = seed,
                           InputHitsKey        = recordable("Hits"),
                           InputEventKey       = recordable("Events"),
                           OutputHitsKey       = "Hits_Merged",
@@ -132,14 +141,16 @@ def run(args):
     if not args.low_pileup_files.exists():
         raise FileNotFoundError(f"Low Pileup input files {args.low_pileup_files} not found.")
     if args.low_pileup_files.is_dir():
-        args.low_pileup_files = expand_folders(os.path.abspath(args.low_pileup_files))
+        # sorted, so the order of the files (and the drawn events) does not depend on the file system
+        args.low_pileup_files = sorted(expand_folders(os.path.abspath(args.low_pileup_files)))
     else:
         args.low_pileup_files = [os.path.abspath(args.low_pileup_files)]
    
     if not args.high_pileup_files.exists():
         raise FileNotFoundError(f"High Pileup input files {args.high_pileup_files} not found.")
     if args.high_pileup_files.is_dir():
-        args.high_pileup_files = expand_folders(os.path.abspath(args.high_pileup_files))
+        # sorted, so the order of the files (and the drawn events) does not depend on the file system
+        args.high_pileup_files = sorted(expand_folders(os.path.abspath(args.high_pileup_files)))
     else:
         args.high_pileup_files = [os.path.abspath(args.high_pileup_files)]
 
@@ -153,7 +164,8 @@ def run(args):
          command          = args.command,
          save_all_hits    = args.save_all_hits,
          mix_bunch_crossings = args.mix_bunch_crossings,
-         cache_pileup     = args.cache_pileup
+         cache_pileup     = args.cache_pileup,
+         seed             = args.seed
          )
     
    

@@ -5,6 +5,7 @@
 #include "CaloHit/CaloHitConverter.h"
 #include "EventInfo/EventInfoConverter.h"
 #include "TTree.h"
+#include "CellRandom.h"
 #include "TChain.h"
 #include <omp.h>
 #include <stdexcept> 
@@ -133,6 +134,21 @@ StatusCode PileupMerge::post_execute( EventContext &ctx ) const
     MSG_FATAL("It's not possible to read the xAOD::CaloHitContainer from this Contaxt using this key " << m_inputHitsKey );
   }
 
+  // With Seed != 0 the generator is seeded again for each event, from (Seed, run, event),
+  // so the pileup added to an event does not depend on the other events of the job.
+  // Any event can then be produced again alone, with the same minimum bias files.
+  UInt_t event_seed = 0;
+  if ( m_seed != 0 ){
+    SG::ReadHandle<xAOD::EventInfoContainer> event(m_inputEventKey, ctx);
+    if( !event.isValid() ){
+      MSG_FATAL( "It's not possible to read the xAOD::EventInfoContainer from this Context" );
+    }
+    auto info = (**event.ptr()).front();
+    CellRandom r( (uint64_t)m_seed, info->runNumber(), info->eventNumber(), 0, 1 );
+    event_seed = (UInt_t)( r() >> 32 );
+    if ( event_seed == 0 ) event_seed = 1; // zero would mean a random seed in TRandom3
+  }
+
   std::vector<xAOD::CaloHit*> vec_hits;
   unsigned retry=0;
   bool ok(false);
@@ -145,6 +161,7 @@ StatusCode PileupMerge::post_execute( EventContext &ctx ) const
   {
     try{
       MSG_INFO("Processing retry "<< retry);
+      if ( m_seed != 0 ) m_rng.SetSeed( event_seed );
       MSG_INFO("Allocoate unconst hits...");
       allocate( container, vec_hits );
       MSG_INFO("Merging...")

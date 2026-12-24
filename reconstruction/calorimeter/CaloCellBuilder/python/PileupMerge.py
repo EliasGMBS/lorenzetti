@@ -23,6 +23,7 @@ class PileupMerge( Cpp ):
                 BunchIdEnd          : int=4,
                 MixBunchCrossings   : bool=False,
                 CacheSize           : int=0,
+                Seed                : int=0,
               ): 
     
     Cpp.__init__(self, ROOT.PileupMerge(name) )
@@ -37,6 +38,7 @@ class PileupMerge( Cpp ):
     self.setProperty( "BunchIdEnd"            , BunchIdEnd               )
     self.setProperty( "MixBunchCrossings"     , MixBunchCrossings        )
     self.setProperty( "CacheSize"             , CacheSize                )
+    self.setProperty( "Seed"                  , Seed                     )
     self.setProperty( "NtupleName"            , NtupleName               )
     self.setProperty( "LowPileupInputFiles"   , LowPileupInputFiles      )
     self.setProperty( "HighPileupInputFiles"  , HighPileupInputFiles     )

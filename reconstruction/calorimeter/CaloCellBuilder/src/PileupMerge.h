@@ -71,7 +71,7 @@ class PileupMerge : public Gaugi::Algorithm
     mutable TRandom3 m_rng;
     float m_pileupAvg;
     float m_pileupSigma;
-    float m_seed;
+    int m_seed;
     int   m_maxRetry;
     bool  m_mixBunchCrossings;
     /*! Number of pileup events kept in memory (zero: always read from the file) */
